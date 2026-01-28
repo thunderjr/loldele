@@ -1,0 +1,131 @@
+<html>
+	<body>
+		<div id="imageContainer" style="width: 200px; height: 200px; overflow: hidden;">
+			<img id="target1" style="position: relative;">
+		</div>
+
+		<button id="growButton" style="width: 200px;">Grow Image</button>
+
+		<img id="target2" style="width: 64px; height: 64px;" />
+
+		<style>
+			body {
+				display: flex;
+				flex-direction: column;
+				gap: 2rem;
+			}
+
+			#target2 {
+				filter: grayscale(1);
+			}
+		</style>
+		
+		<script>
+			// NOT WORKING: Wukong
+
+			const baseUrl = "https://ddragon.leagueoflegends.com/cdn/14.17.1";
+			let champ1, champ2;
+
+			const skin = (c) => {
+				const isCorrect = c.toLowerCase() === champ1.toLowerCase();
+				if (isCorrect) return resetImageSize();
+				growImageContainer();
+				return isCorrect;
+			} 
+
+			const skill = (c) => c.toLowerCase() === champ2.toLowerCase();
+
+			document.getElementById('growButton').addEventListener('click', growImageContainer);
+
+			document.addEventListener("DOMContentLoaded", async (event) => {
+				const champion = await getRandomChampion();
+				const champion2 = await getRandomChampion();
+
+				champ1 = champion;
+				champ2 = champion2;
+
+				const championData = await getChampionData(champion);
+				const championData2 = await getChampionData(champion2);
+
+				const skin = getRandomSkinUrl(championData);
+				const skill = getRandomSkillUrl(championData2);
+
+				document.getElementById("target1").src = skin;
+				cropAndRandomCropPosition();
+
+				const skillImg = document.getElementById("target2")
+				skillImg.src = skill;
+				
+				const randomRotation = [90, 180, 270][randomNumber(2)];
+				skillImg.style.transform = `rotate(${randomRotation}deg)`;
+			});
+
+			function randomNumber(max) {
+				return Math.floor(Math.random() * max);
+			}
+
+			function getRandomChampion() {
+				return fetch(baseUrl + "/data/en_US/champion.json")
+					.then(res => res.json())
+					.then(({ data }) => {
+						const champions = Object.keys(data);
+						return champions[randomNumber(champions.length-1)];
+					});
+			}
+			
+			function getChampionData(champion) {
+				return fetch(baseUrl + "/data/en_US/champion/" + champion + ".json")
+					.then(res => res.json())
+					.then(({ data }) => data[champion]);
+			}
+
+			function getRandomSkinUrl(data) {
+				return "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/" + data.name.replaceAll(" ", "") + "_" + data.skins.map(({ num }) => num)[randomNumber(data.skins.length-1)] + ".jpg";
+			}
+
+			function getRandomSkillUrl(data) {
+				return "https://ddragon.leagueoflegends.com/cdn/14.17.1/img/spell/" + data.spells.map(({ image }) => image)[randomNumber(data.spells.length-1)]?.full;
+			}
+
+			function cropAndRandomCropPosition() {
+			  const img = document.getElementById('target1');
+			  const container = document.getElementById('imageContainer');
+
+			  const imgWidth = img.width;
+			  const imgHeight = img.height;
+
+			  if (imgWidth > 0 && imgHeight > 0) {
+			    const maxLeft = imgWidth - 200;
+			    const maxTop = imgHeight - 200;
+
+			    const randomLeft = Math.random() * maxLeft;
+			    const randomTop = Math.random() * maxTop;
+
+			    img.style.left = `-${randomLeft}px`;
+			    img.style.top = `-${randomTop}px`;
+
+			    img.style.width = `${imgWidth}px`;
+			    img.style.height = `${imgHeight}px`;
+			  }
+			}
+				
+			function growImageContainer() {
+			  const container = document.getElementById('imageContainer');
+			  const currentWidth = parseInt(container.style.width);
+			  const currentHeight = parseInt(container.style.height);
+
+			  const growRate = 80;
+			  container.style.width = `${currentWidth + growRate}px`;
+			  container.style.height = `${currentHeight + growRate}px`;
+			}
+			
+			function resetImageSize() {
+			  const container = document.getElementById('imageContainer');
+			  const image = document.getElementById('target1');
+			  container.style.width = `${image.width}px`;
+			  container.style.height = `${image.height}px`;
+		          return true;
+			}
+		</script>
+	</body>
+</html>
